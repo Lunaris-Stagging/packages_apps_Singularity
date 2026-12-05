@@ -2985,12 +2985,14 @@
     <string name="dynamic_island_lockscreen_summary">Display Dynamic Island on the lock screen</string>
 
     <!-- Fling velocity tuning -->
-    <string name="fling_velocity_category_title">Fling velocity</string>
+    <string name="fling_velocity_category_title">Scrolling</string>
     <string name="fling_velocity_min_title">Minimum fling velocity</string>
     <string name="fling_velocity_min_summary">Lower values make flings easier to trigger with a light flick</string>
     <string name="fling_velocity_max_title">Maximum fling velocity</string>
     <string name="fling_velocity_max_summary">Higher values require a faster flick to reach the fastest fling speed</string>
     <string name="fling_velocity_units" translatable="false">dp/s</string>
+    <string name="spring_overscroller_title">Spring scrolling</string>
+    <string name="spring_overscroller_summary">ColorOS-style spring physics for flings in supported apps and the notification shade. Reopen apps to apply</string>
 
     <!-- QS Header Clock Styles -->
     <string name="qs_header_clock_style_title">QS header clock style</string>

@@ -34,6 +34,13 @@
         android:key="fling_velocity_category"
         android:title="@string/fling_velocity_category_title">
 
+        <!-- ColorOS style spring scrolling -->
+        <org.lunaris.settings.preferences.SystemSettingSwitchPreference
+            android:key="spring_overscroller_enabled"
+            android:title="@string/spring_overscroller_title"
+            android:summary="@string/spring_overscroller_summary"
+            android:defaultValue="false" />
+
         <org.lunaris.settings.preferences.SystemSettingSeekBarPreference
             android:key="fling_velocity_min"
             android:title="@string/fling_velocity_min_title"

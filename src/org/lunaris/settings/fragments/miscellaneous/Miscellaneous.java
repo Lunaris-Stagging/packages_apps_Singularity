@@ -34,6 +34,7 @@ import com.android.settingslib.search.SearchIndexable;
 
 import org.lunaris.settings.fragments.miscellaneous.SensorBlock;
 import org.lunaris.settings.preferences.GlobalSettingPrimarySwitchPreference;
+import org.lunaris.settings.utils.SystemUtils;
 
 import java.util.List;
 
@@ -51,9 +52,11 @@ public class Miscellaneous extends SettingsPreferenceFragment implements
 
     private static final String POCKET_JUDGE = "pocket_judge";
     private static final String KEY_THREE_FINGERS_SWIPE = "three_fingers_swipe";
+    private static final String KEY_SPRING_OVERSCROLLER = "spring_overscroller_enabled";
 
     private Preference mPocketJudge;
     private ListPreference mThreeFingersSwipeAction;
+    private Preference mSpringOverScroller;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -74,6 +77,11 @@ public class Miscellaneous extends SettingsPreferenceFragment implements
                 LineageSettings.System.KEY_THREE_FINGERS_SWIPE_ACTION,
                 Action.NOTHING);
         mThreeFingersSwipeAction = initList(KEY_THREE_FINGERS_SWIPE, threeFingersSwipeAction);
+
+        mSpringOverScroller = prefScreen.findPreference(KEY_SPRING_OVERSCROLLER);
+        if (mSpringOverScroller != null) {
+            mSpringOverScroller.setOnPreferenceChangeListener(this);
+        }
     }
 
     @Override
@@ -115,6 +123,9 @@ public class Miscellaneous extends SettingsPreferenceFragment implements
         if (preference == mThreeFingersSwipeAction) {
             handleListChange((ListPreference) preference, newValue,
                     LineageSettings.System.KEY_THREE_FINGERS_SWIPE_ACTION);
+            return true;
+        } else if (preference == mSpringOverScroller) {
+            SystemUtils.showSystemUiRestartDialog(getActivity());
             return true;
         }
         return false;
