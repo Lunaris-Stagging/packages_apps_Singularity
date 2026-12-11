@@ -1880,6 +1880,10 @@
 
     <!-- Media Art Filter -->
     <string name="lockscreen_media_art_filter_title">Media art style</string>
+    <string name="lockscreen_media_art_music_clock_title">Music Clock</string>
+    <string name="lockscreen_media_art_music_clock_offset">Vertical position</string>
+    <string name="lockscreen_media_art_music_clock_size">Text size</string>
+    <string name="lockscreen_media_art_music_clock_summary">Show a small clock and date above the artwork while music plays</string>
     <string name="lockscreen_media_art_filter_summary">Choose an artwork filter, framed album, or fade blur with motion art</string>
     <string name="lockscreen_media_art_framed_album">Framed album</string>
     <string name="lockscreen_media_art_fade_blur">Fade blur</string>
