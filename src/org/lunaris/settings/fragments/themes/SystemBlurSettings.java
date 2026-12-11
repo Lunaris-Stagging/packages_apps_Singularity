@@ -63,6 +63,11 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
             AxBlurCustomization.RIM_GLASS_EDGE_WIDTH,
             AxBlurCustomization.RIM_GLASS_EDGE_POW,
     };
+    private static final String[] LIQUID_RIM_KEYS = {
+            AxBlurCustomization.RIM_LIQUID_REFRACTION,
+            AxBlurCustomization.RIM_LIQUID_BEVEL_WIDTH,
+            AxBlurCustomization.RIM_LIQUID_CHROMA,
+    };
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mCustomizationListener = this::refreshPreview;
@@ -98,6 +103,8 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
                 .setMin(10);
         ((CustomSeekBarPreference) findPreference(AxBlurCustomization.RIM_GLASS_EDGE_POW))
                 .setMin(5);
+        ((CustomSeekBarPreference) findPreference(AxBlurCustomization.RIM_LIQUID_BEVEL_WIDTH))
+                .setMin(20);
         findPreference(AxBlurCustomization.TINT_MODE).setOnPreferenceChangeListener(
                 (preference, value) -> {
                     updateCustomColor(Integer.parseInt((String) value));
@@ -205,13 +212,19 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
 
     private void updateRimStyleVisibility(int style) {
         final boolean directional = style == AxBlurCustomization.RIM_STYLE_DIRECTIONAL_GLASS;
+        final boolean liquid = style == AxBlurCustomization.RIM_STYLE_LIQUID_GLASS;
+        final boolean classic = !directional && !liquid;
         for (String key : CLASSIC_RIM_KEYS) {
             final Preference pref = findPreference(key);
-            if (pref != null) pref.setVisible(!directional);
+            if (pref != null) pref.setVisible(classic);
         }
         for (String key : DIRECTIONAL_RIM_KEYS) {
             final Preference pref = findPreference(key);
-            if (pref != null) pref.setVisible(directional);
+            if (pref != null) pref.setVisible(directional || liquid);
+        }
+        for (String key : LIQUID_RIM_KEYS) {
+            final Preference pref = findPreference(key);
+            if (pref != null) pref.setVisible(liquid);
         }
     }
 
@@ -279,6 +292,15 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
                     + getString(R.string.system_blur_preview_state_off);
         }
         final String styleLabel = formatRimStyle(requireContext(), rim.style);
+        if (rim.style == AxBlurCustomization.RIM_STYLE_LIQUID_GLASS) {
+            return styleLabel + " · " + formatColorHex(rim.color)
+                    + " · Refr " + Math.round(rim.liquidRefraction * 100f) + "%"
+                    + " · Chroma " + Math.round(rim.liquidChroma * 100f) + "%\n"
+                    + "Bevel " + formatDecimal(rim.liquidBevelWidthDp) + "dp"
+                    + " · Angle " + Math.round(rim.lightAngleDeg) + "°"
+                    + " · Light " + Math.round(rim.lightIntensity * 100f) + "/"
+                    + Math.round(rim.oppositeLightIntensity * 100f) + "%";
+        }
         if (rim.style == AxBlurCustomization.RIM_STYLE_DIRECTIONAL_GLASS) {
             return styleLabel + " · " + formatColorHex(rim.color)
                     + " · Str " + Math.round(rim.strength * 100f) + "%"
@@ -344,7 +366,8 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
                     .append(formatColorHex(rim.color)).append('\n')
                     .append(getString(R.string.system_blur_rim_strength_title)).append(": ")
                     .append(Math.round(rim.strength * 100f)).append("%\n");
-            if (rim.style == AxBlurCustomization.RIM_STYLE_DIRECTIONAL_GLASS) {
+            if (rim.style == AxBlurCustomization.RIM_STYLE_DIRECTIONAL_GLASS
+                    || rim.style == AxBlurCustomization.RIM_STYLE_LIQUID_GLASS) {
                 sb.append(getString(R.string.system_blur_rim_light_angle_title)).append(": ")
                         .append(Math.round(rim.lightAngleDeg)).append("°\n")
                         .append(getString(R.string.system_blur_rim_light_intensity_title))
@@ -358,6 +381,17 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
                         .append(": ").append(formatDecimal(rim.glassEdgeWidthDp)).append(" dp\n")
                         .append(getString(R.string.system_blur_rim_glass_edge_pow_title))
                         .append(": ").append(formatDecimal(rim.glassEdgePower));
+                if (rim.style == AxBlurCustomization.RIM_STYLE_LIQUID_GLASS) {
+                    sb.append('\n')
+                            .append(getString(R.string.system_blur_rim_liquid_refraction_title))
+                            .append(": ").append(Math.round(rim.liquidRefraction * 100f))
+                            .append("%\n")
+                            .append(getString(R.string.system_blur_rim_liquid_bevel_width_title))
+                            .append(": ").append(formatDecimal(rim.liquidBevelWidthDp))
+                            .append(" dp\n")
+                            .append(getString(R.string.system_blur_rim_liquid_chroma_title))
+                            .append(": ").append(Math.round(rim.liquidChroma * 100f)).append("%");
+                }
             } else {
                 sb.append(getString(R.string.system_blur_rim_top_title)).append(": ")
                         .append(Math.round(rim.topAlpha * 100f)).append("%\n")
@@ -464,6 +498,12 @@ public class SystemBlurSettings extends SettingsPreferenceFragment {
                 AxBlurCustomization.DEFAULT_RIM_GLASS_EDGE_WIDTH_TENTHS);
         resetSeekBar(resolver, AxBlurCustomization.RIM_GLASS_EDGE_POW,
                 AxBlurCustomization.DEFAULT_RIM_GLASS_EDGE_POW_TENTHS);
+        resetSeekBar(resolver, AxBlurCustomization.RIM_LIQUID_REFRACTION,
+                AxBlurCustomization.DEFAULT_RIM_LIQUID_REFRACTION);
+        resetSeekBar(resolver, AxBlurCustomization.RIM_LIQUID_BEVEL_WIDTH,
+                AxBlurCustomization.DEFAULT_RIM_LIQUID_BEVEL_WIDTH_TENTHS);
+        resetSeekBar(resolver, AxBlurCustomization.RIM_LIQUID_CHROMA,
+                AxBlurCustomization.DEFAULT_RIM_LIQUID_CHROMA);
 
         refreshPreview();
         Toast.makeText(context, R.string.system_blur_preview_rim_reset_done,

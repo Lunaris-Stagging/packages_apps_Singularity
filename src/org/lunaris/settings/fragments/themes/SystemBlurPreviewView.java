@@ -15,6 +15,7 @@ import android.graphics.RecordingCanvas;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
+import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.widget.LinearLayout;
@@ -29,6 +30,67 @@ import com.android.settings.R;
 public class SystemBlurPreviewView extends LinearLayout {
     private static final float STAGE_CORNER_DP = 20f;
     private static final float DIALOG_CORNER_DP = 24f;
+    private static final String LIQUID_GLASS_PREVIEW_AGSL = ""
+            + "uniform shader uContent;\n"
+            + "uniform float4 uRect;\n"
+            + "uniform float4 uCornerRadii;\n"
+            + "uniform float uBevelWidth;\n"
+            + "uniform float uRefraction;\n"
+            + "uniform float uChromatic;\n"
+            + "uniform float uEdgePow;\n"
+            + "\n"
+            + "float boxSdf(float2 p, float2 b, float r) {\n"
+            + "    float2 d = abs(p) - b + r;\n"
+            + "    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;\n"
+            + "}\n"
+            + "\n"
+            + "float rawSdf(float2 p, float2 b) {\n"
+            + "    float r = (p.y < 0.0)\n"
+            + "        ? ((p.x < 0.0) ? uCornerRadii.x : uCornerRadii.y)\n"
+            + "        : ((p.x < 0.0) ? uCornerRadii.w : uCornerRadii.z);\n"
+            + "    r = clamp(r, 0.0, min(b.x, b.y));\n"
+            + "    return boxSdf(p, b, r);\n"
+            + "}\n"
+            + "\n"
+            + "half4 main(float2 xy) {\n"
+            + "    float2 size = uRect.zw - uRect.xy;\n"
+            + "    if (size.x <= 0.0 || size.y <= 0.0) return uContent.eval(xy);\n"
+            + "    float2 halfSize = size * 0.5;\n"
+            + "    float minHalf = min(halfSize.x, halfSize.y);\n"
+            + "    if (minHalf <= 1.0 || uRefraction <= 0.001) return uContent.eval(xy);\n"
+            + "    float2 pos = (xy - uRect.xy) - halfSize;\n"
+            + "    float edge = min(max(uBevelWidth, 1.0), minHalf);\n"
+            + "    float d = rawSdf(pos, halfSize);\n"
+            + "    float distIn = max(-d, 0.0);\n"
+            + "    if (distIn >= edge) return uContent.eval(xy);\n"
+            + "\n"
+            + "    float eps = 1.5;\n"
+            + "    float gx = rawSdf(pos + float2(eps, 0.0), halfSize)\n"
+            + "             - rawSdf(pos - float2(eps, 0.0), halfSize);\n"
+            + "    float gy = rawSdf(pos + float2(0.0, eps), halfSize)\n"
+            + "             - rawSdf(pos - float2(0.0, eps), halfSize);\n"
+            + "    float2 grad = float2(gx, gy);\n"
+            + "    float gradLen = length(grad);\n"
+            + "    float2 normal = gradLen > 0.0001 ? grad / gradLen : float2(0.0, 0.0);\n"
+            + "\n"
+            + "    float u = clamp(1.0 - distIn / edge, 0.0, 1.0);\n"
+            + "    float smoothU = u * u * (3.0 - 2.0 * u);\n"
+            + "    float curve = pow(max(u, 0.0001), max(uEdgePow, 0.5)) * smoothU;\n"
+            + "    float edgeScale = edge / max(uBevelWidth, 1.0);\n"
+            + "    float disp = uRefraction * edgeScale * curve;\n"
+            + "    float2 offset = -normal * disp;\n"
+            + "\n"
+            + "    half4 sampleG = uContent.eval(xy + offset);\n"
+            + "    half3 color = sampleG.rgb;\n"
+            + "    if (uChromatic > 0.001) {\n"
+            + "        float chromaShift = clamp(uChromatic, 0.0, 1.0) * 0.42;\n"
+            + "        color.r = uContent.eval(xy + offset * (1.0 - chromaShift)).r;\n"
+            + "        color.b = uContent.eval(xy + offset * (1.0 + chromaShift)).b;\n"
+            + "    }\n"
+            + "    float fresnel = pow(max(u, 0.0001), 3.0) * smoothU;\n"
+            + "    color = clamp(color * half(1.0 + fresnel * 0.08), half3(0.0), half3(1.0));\n"
+            + "    return half4(color, sampleG.a);\n"
+            + "}\n";
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mStagePath = new Path();
@@ -40,6 +102,7 @@ public class SystemBlurPreviewView extends LinearLayout {
     private final RenderNode mBlurredNode = new RenderNode("SystemBlurPreviewBlurred");
 
     private final AxBlurRimPainter mDialogRimPainter = new AxBlurRimPainter();
+    private RuntimeShader mLiquidShader;
 
     private AxBlurCustomization.State mState;
     private float mBlurRadiusPx;
@@ -48,6 +111,11 @@ public class SystemBlurPreviewView extends LinearLayout {
     private int mRecordedHeight = -1;
     private boolean mRecordedLight;
     private float mBlurEffectRadius = -1f;
+    private boolean mEffectLiquidGlass;
+    private float mEffectRefraction = -1f;
+    private float mEffectBevelWidth = -1f;
+    private float mEffectChroma = -1f;
+    private float mEffectEdgePow = -1f;
 
     public SystemBlurPreviewView(Context context) {
         this(context, null);
@@ -96,6 +164,11 @@ public class SystemBlurPreviewView extends LinearLayout {
         mRecordedWidth = -1;
         mRecordedHeight = -1;
         mBlurEffectRadius = -1f;
+        mEffectLiquidGlass = false;
+        mEffectRefraction = -1f;
+        mEffectBevelWidth = -1f;
+        mEffectChroma = -1f;
+        mEffectEdgePow = -1f;
         super.onDetachedFromWindow();
     }
 
@@ -114,16 +187,17 @@ public class SystemBlurPreviewView extends LinearLayout {
         final int stageSave = canvas.save();
         canvas.clipPath(mStagePath);
 
+        final float inset = 20f * d;
+        mDialogRect.set(inset, inset, w - inset, h - inset);
+
         final boolean hw = canvas.isHardwareAccelerated();
         if (hw) {
-            ensureBackdropNodes(w, h);
+            ensureBackdropNodes(w, h, d);
             canvas.drawRenderNode(mBackdropNode);
         } else {
             drawBackdropContent(canvas, w, h);
         }
 
-        final float inset = 20f * d;
-        mDialogRect.set(inset, inset, w - inset, h - inset);
         drawGlassSurface(canvas, hw, mDialogRect, DIALOG_CORNER_DP * d, resolveSurfaceTint(),
                 mState != null ? mState.rim : AxBlurCustomization.Rim.NONE, mDialogRimPainter, d);
 
@@ -138,7 +212,7 @@ public class SystemBlurPreviewView extends LinearLayout {
         canvas.drawRoundRect(mStageRect, stageCorner, stageCorner, mPaint);
     }
 
-    private void ensureBackdropNodes(int w, int h) {
+    private void ensureBackdropNodes(int w, int h, float d) {
         if (mRecordedWidth != w || mRecordedHeight != h || mRecordedLight != mLightBackdrop
                 || !mBackdropNode.hasDisplayList()) {
             mBackdropNode.setPosition(0, 0, w, h);
@@ -153,14 +227,52 @@ public class SystemBlurPreviewView extends LinearLayout {
             mRecordedLight = mLightBackdrop;
             mBlurEffectRadius = -1f;
         }
-        if (mBlurEffectRadius != mBlurRadiusPx || !mBlurredNode.hasDisplayList()) {
+        final AxBlurCustomization.Rim rim = mState != null
+                ? mState.rim : AxBlurCustomization.Rim.NONE;
+        final boolean liquid = rim.isLiquidGlass();
+        final float refraction = rim.resolveLiquidRefractionPx(d);
+        final float bevel = rim.resolveLiquidBevelWidthPx(d);
+        final float chroma = rim.resolveLiquidChroma();
+        final float edgePow = rim.resolveLiquidEdgePower();
+        if (mBlurEffectRadius != mBlurRadiusPx
+                || mEffectLiquidGlass != liquid
+                || mEffectRefraction != refraction
+                || mEffectBevelWidth != bevel
+                || mEffectChroma != chroma
+                || mEffectEdgePow != edgePow
+                || !mBlurredNode.hasDisplayList()) {
             mBlurredNode.setPosition(0, 0, w, h);
-            if (mBlurRadiusPx > 0.5f) {
-                mBlurredNode.setRenderEffect(RenderEffect.createBlurEffect(
-                        mBlurRadiusPx, mBlurRadiusPx, Shader.TileMode.CLAMP));
-            } else {
-                mBlurredNode.setRenderEffect(null);
+            final RenderEffect blurEffect = mBlurRadiusPx > 0.5f
+                    ? RenderEffect.createBlurEffect(
+                            mBlurRadiusPx, mBlurRadiusPx, Shader.TileMode.CLAMP)
+                    : null;
+            RenderEffect finalEffect = blurEffect;
+            if (liquid && refraction > 0f && bevel > 0f) {
+                if (mLiquidShader == null) {
+                    try {
+                        mLiquidShader = new RuntimeShader(LIQUID_GLASS_PREVIEW_AGSL);
+                    } catch (RuntimeException ignored) {
+                        mLiquidShader = null;
+                    }
+                }
+                if (mLiquidShader != null) {
+                    final float corner = DIALOG_CORNER_DP * d;
+                    mLiquidShader.setFloatUniform("uRect",
+                            mDialogRect.left, mDialogRect.top,
+                            mDialogRect.right, mDialogRect.bottom);
+                    mLiquidShader.setFloatUniform("uCornerRadii", corner, corner, corner, corner);
+                    mLiquidShader.setFloatUniform("uBevelWidth", bevel);
+                    mLiquidShader.setFloatUniform("uRefraction", refraction);
+                    mLiquidShader.setFloatUniform("uChromatic", chroma);
+                    mLiquidShader.setFloatUniform("uEdgePow", edgePow);
+                    final RenderEffect liquidEffect = RenderEffect.createRuntimeShaderEffect(
+                            mLiquidShader, "uContent");
+                    finalEffect = blurEffect != null
+                            ? RenderEffect.createChainEffect(liquidEffect, blurEffect)
+                            : liquidEffect;
+                }
             }
+            mBlurredNode.setRenderEffect(finalEffect);
             final RecordingCanvas rc = mBlurredNode.beginRecording(w, h);
             try {
                 rc.drawRenderNode(mBackdropNode);
@@ -168,6 +280,11 @@ public class SystemBlurPreviewView extends LinearLayout {
                 mBlurredNode.endRecording();
             }
             mBlurEffectRadius = mBlurRadiusPx;
+            mEffectLiquidGlass = liquid;
+            mEffectRefraction = refraction;
+            mEffectBevelWidth = bevel;
+            mEffectChroma = chroma;
+            mEffectEdgePow = edgePow;
         }
     }
 

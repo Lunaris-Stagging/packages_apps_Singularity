@@ -240,5 +240,37 @@
             android:defaultValue="30"
             settings:continuousUpdates="true"
             android:dependency="ax_blur_rim_enabled" />
+
+        <org.lunaris.settings.preferences.GlobalSettingSeekBarPreference
+            android:key="ax_blur_rim_liquid_refraction"
+            android:title="@string/system_blur_rim_liquid_refraction_title"
+            android:summary="@string/system_blur_rim_liquid_refraction_summary"
+            settings:min="0"
+            android:max="200"
+            android:defaultValue="100"
+            settings:units="%"
+            settings:continuousUpdates="true"
+            android:dependency="ax_blur_rim_enabled" />
+
+        <org.lunaris.settings.preferences.GlobalSettingTenthSeekBarPreference
+            android:key="ax_blur_rim_liquid_bevel_width"
+            android:title="@string/system_blur_rim_liquid_bevel_width_title"
+            settings:min="20"
+            android:max="400"
+            android:defaultValue="180"
+            settings:units="dp"
+            settings:continuousUpdates="true"
+            android:dependency="ax_blur_rim_enabled" />
+
+        <org.lunaris.settings.preferences.GlobalSettingSeekBarPreference
+            android:key="ax_blur_rim_liquid_chroma"
+            android:title="@string/system_blur_rim_liquid_chroma_title"
+            android:summary="@string/system_blur_rim_liquid_chroma_summary"
+            settings:min="0"
+            android:max="100"
+            android:defaultValue="40"
+            settings:units="%"
+            settings:continuousUpdates="true"
+            android:dependency="ax_blur_rim_enabled" />
     </PreferenceCategory>
 </PreferenceScreen>
