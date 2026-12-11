@@ -1190,6 +1190,7 @@
         <item>Grayscale + Blur</item>
         <item>Pixelation/Mosaic effect</item>
         <item>@string/lockscreen_media_art_framed_album</item>
+        <item>@string/lockscreen_media_art_fade_blur</item>
     </string-array>
     
     <string-array name="lockscreen_media_art_filter_values">
@@ -1202,6 +1203,7 @@
         <item>6</item>
         <item>7</item>
         <item>8</item>
+        <item>9</item>
     </string-array>
 
     <!-- Pulse music visualizer -->

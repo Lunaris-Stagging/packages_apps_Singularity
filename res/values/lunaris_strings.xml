@@ -1880,8 +1880,9 @@
 
     <!-- Media Art Filter -->
     <string name="lockscreen_media_art_filter_title">Media art style</string>
-    <string name="lockscreen_media_art_filter_summary">Choose an artwork filter or a framed album with motion art</string>
+    <string name="lockscreen_media_art_filter_summary">Choose an artwork filter, framed album, or fade blur with motion art</string>
     <string name="lockscreen_media_art_framed_album">Framed album</string>
+    <string name="lockscreen_media_art_fade_blur">Fade blur</string>
     <string name="lockscreen_media_art_pixel_size_title">Media art pixel size</string>
     <string name="lockscreen_media_art_pixel_size_summary">Adjust the pixel size for media artwork displayed on the lock screen</string>
 
@@ -1891,7 +1892,7 @@
     
     <!-- Media Art Blur Level -->
     <string name="lockscreen_media_art_blur_level_title">Media art blur level</string>
-    <string name="lockscreen_media_art_blur_level_summary">Blur intensity for blur filters and the framed album background</string>
+    <string name="lockscreen_media_art_blur_level_summary">Blur intensity for blur filters, framed album, and fade blur background</string>
 
     <!-- Pulse music visualizer -->
     <string name="pulse_settings_title">Pulse Visualizer</string>
