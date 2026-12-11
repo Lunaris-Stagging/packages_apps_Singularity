@@ -1208,7 +1208,7 @@
     <string name="ts_footer_body">1. Obtain a valid keybox XML from a trusted source.\n2. Tap \"Import keybox\" and load the file.\n3. Open \"Manage target apps\" and select the apps that require integrity checks.\n4. Set target mode to \"Leaf\" if your device has a working TEE; otherwise leave it as Auto.\n5. Recheck your Play Integrity status.\n\nRevocation status is checked every 24 hours when this screen is opened. Tap \"Check revocation status\" to check it manually. Always delete the existing keybox before importing a new one. If Google revokes a keybox, it may still allow passing up to device integrity even though strong integrity will fail.</string>
     <string name="ts_patch_date_hint" translatable="false">e.g. 2026-07-05, YYYY-MM-05, or per-package blocks</string>
     <string name="ts_security_patch">Security patch date</string>
-    <string name="ts_no_patch">Not set (using device default)</string>
+    <string name="ts_no_patch">Not set (automatic)</string>
     <string name="ts_select_target_apps">Select target apps</string>
     <string name="ts_select_target_apps_desc">Choose apps to enable attestation spoofing</string>
     <string name="ts_selected_count">%d selected</string>
