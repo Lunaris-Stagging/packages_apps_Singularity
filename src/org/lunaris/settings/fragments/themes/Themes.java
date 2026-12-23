@@ -140,7 +140,7 @@ public class Themes extends SettingsPreferenceFragment implements
         if (mChargingRippleShape != null) {
             mChargingRippleShape.setOnPreferenceChangeListener(this);
             updateChargingRelatedVisibility(
-                    mChargingRippleShape.getIntValue(CHARGING_RIPPLE_SHAPE_GLOW));
+                    mChargingRippleShape.getIntValue(CHARGING_RIPPLE_SHAPE_RING_GLOW));
         }
     }
 
