@@ -181,6 +181,7 @@ class DynamicBar : SettingsPreferenceFragment() {
         private const val SETTINGS_KEY_COMPACT_NOTIFICATIONS = "ax_dynamic_bar_compact_notifications"
         private const val SETTINGS_KEY_BATTERY_CHIP_MODE = "ax_dynamic_bar_keyguard_battery_chip_mode"
         private const val SETTINGS_KEY_COLOROS_STYLE = "ax_dynamic_bar_keyguard_coloros_style"
+        private const val SETTINGS_KEY_SHOW_ON_AOD = "ax_dynamic_bar_keyguard_show_on_aod"
 
         @JvmStatic
         fun reset(context: Context) {
@@ -195,6 +196,10 @@ class DynamicBar : SettingsPreferenceFragment() {
             )
             Settings.Secure.putIntForUser(
                 resolver, SETTINGS_KEY_COLOROS_STYLE, 0,
+                UserHandle.USER_CURRENT
+            )
+            Settings.Secure.putIntForUser(
+                resolver, SETTINGS_KEY_SHOW_ON_AOD, 1,
                 UserHandle.USER_CURRENT
             )
         }
